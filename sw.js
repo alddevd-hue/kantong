@@ -1,6 +1,6 @@
 // Kantong service worker: makes the app open without internet.
 // Bump VERSION whenever index.html changes so phones pick up the new version.
-const VERSION = 'kantong-v1';
+const VERSION = 'kantong-v2';
 const CORE = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './maskable-512.png'];
 
 self.addEventListener('install', e => {

@@ -18,6 +18,7 @@
   --accent:#0B6E4F; --accent-fg:#FFFFFF; --accent-soft:#D3EADF;
   --in:#11805B; --out:#C0392F; --out-soft:#F7E0DD; --warn:#9A6514; --warn-soft:#FAEED6;
   --card-ink:#F4FBF8; --card-bg:#0B5A41; --card-bg-2:#0E7352;
+  --c-in:#0B6E4F; --c-out:#D9822B;
   --shadow:0 1px 2px rgba(16,40,30,.06),0 6px 20px rgba(16,40,30,.06);
   --font:"Plus Jakarta Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
   --r:14px;
@@ -27,6 +28,7 @@
   --accent:#43C493; --accent-fg:#06231A; --accent-soft:#173A2E;
   --in:#52D3A2; --out:#F2847A; --out-soft:#3B201D; --warn:#E8B460; --warn-soft:#3A2F18;
   --card-ink:#EAF7F1; --card-bg:#0F3E2F; --card-bg-2:#145640;
+  --c-in:#34A57D; --c-out:#F5B061;
   --shadow:0 1px 2px rgba(0,0,0,.3); color-scheme:dark;
 }}
 :root[data-theme="dark"]{
@@ -34,6 +36,7 @@
   --accent:#43C493; --accent-fg:#06231A; --accent-soft:#173A2E;
   --in:#52D3A2; --out:#F2847A; --out-soft:#3B201D; --warn:#E8B460; --warn-soft:#3A2F18;
   --card-ink:#EAF7F1; --card-bg:#0F3E2F; --card-bg-2:#145640;
+  --c-in:#34A57D; --c-out:#F5B061;
   --shadow:0 1px 2px rgba(0,0,0,.3); color-scheme:dark;
 }
 *{box-sizing:border-box}
@@ -115,6 +118,31 @@ button.row{width:100%;background:none;border-left:0;border-right:0;border-bottom
 .mchart .col.cur i{background:var(--warn)}
 .mchart .col span{font-size:11px;color:var(--muted);font-weight:600}
 .mchart .col em{font-style:normal;font-size:11px;font-weight:700;white-space:nowrap}
+/* Financial health card + 6-month chart */
+.health{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:14px;display:flex;flex-direction:column;gap:12px}
+.health-top{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.health .pill{font-size:13px;padding:5px 11px}
+.health .trio .stat{background:var(--bg);border:0}
+.meter{position:relative;height:12px;border-radius:99px;background:var(--surface-2)}
+.meter>i{display:block;height:100%;border-radius:99px;background:var(--in)}
+.meter>i.warn{background:var(--warn)} .meter>i.bad{background:var(--out)}
+.meter .mark{position:absolute;left:80%;top:-4px;bottom:-4px;width:2px;border-radius:2px;background:var(--fg);opacity:.55}
+.meter-cap{display:flex;justify-content:space-between;gap:8px;font-size:12px;color:var(--muted);margin-top:5px}
+.health p{margin:0;font-size:13.5px}
+.chart{padding:12px 10px 10px;display:flex;flex-direction:column;gap:8px}
+.legend{display:flex;gap:14px;font-size:12.5px;color:var(--muted);padding:0 4px}
+.legend span{display:flex;align-items:center;gap:6px}
+.legend i{width:10px;height:10px;border-radius:3px;display:inline-block}
+.chart svg{width:100%;height:auto;display:block;overflow:visible}
+.ch-grid{stroke:var(--line);stroke-width:1}
+.ch-base{stroke:var(--muted);stroke-width:1;opacity:.6}
+.ch-lbl{fill:var(--muted);font-size:10px;font-family:var(--font)}
+.ch-lbl.on{fill:var(--fg);font-weight:700}
+.ch-in{fill:var(--c-in)} .ch-out{fill:var(--c-out)}
+.ch-sel{fill:var(--surface-2)}
+.ch-hit{fill:transparent;cursor:pointer}
+.ch-detail{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;background:var(--bg);border-radius:10px;padding:8px 10px;font-size:12px}
+.ch-detail b{display:block;font-size:13.5px}
 .banner{display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--accent-soft);border-radius:12px;padding:10px 12px;font-size:13px}
 /* Bottom nav */
 nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:6;background:var(--surface);border-top:1px solid var(--line);display:flex;justify-content:center;padding-bottom:env(safe-area-inset-bottom,0px);padding-left:env(safe-area-inset-left,0px);padding-right:env(safe-area-inset-right,0px)}
@@ -353,6 +381,64 @@ function emptyState(text, btnLabel, act) {
   return `<div class="panel"><div class="empty"><span>${text}</span>${btnLabel ? `<button class="btn sm" data-act="${act}">${btnLabel}</button>` : ''}</div></div>`;
 }
 
+/* Is this month OK? Rule of thumb: keep at least 20% of income (spend at most 80%). */
+function healthCard(cm) {
+  const t = totals(cm), net = t.masuk - t.keluar;
+  const r = t.masuk ? net / t.masuk : null;
+  let st, msg;
+  if (!t.masuk && !t.keluar) { st = ['Belum ada data', '', '•']; msg = 'Catat pemasukan dan pengeluaran bulan ini untuk melihat kondisinya.'; }
+  else if (!t.masuk) { st = ['Defisit', 'bad', '✕']; msg = `Belum ada pemasukan bulan ini, tapi sudah keluar ${rp(t.keluar)}.`; }
+  else if (r < 0) { st = ['Defisit', 'bad', '✕']; msg = `Pengeluaran lebih besar ${rp(-net)} dari pemasukan. Kurangi pengeluaran atau cari tambahan pemasukan.`; }
+  else if (r < 0.2) { st = ['Waspada', 'warn', '!']; msg = `Kamu baru menyisihkan ${Math.round(r * 100)}% dari pemasukan (${rp(net)}). Usahakan minimal 20%.`; }
+  else { st = ['Sehat', 'ok', '✓']; msg = `Kamu menyisihkan ${Math.round(r * 100)}% dari pemasukan (${rp(net)}). Pertahankan, minimal 20%.`; }
+  // Fair comparison: last month up to the same day of the month
+  const day = +todayStr().slice(8, 10), pm = addMonths(cm, -1);
+  const pmOut = sum(txIn(pm).filter(x => x.type === 'keluar' && +x.date.slice(8, 10) <= day), x => +x.amount);
+  let cmp = '';
+  if (pmOut > 0 && t.keluar > 0) { const ch = Math.round((t.keluar - pmOut) / pmOut * 100); cmp = ch === 0 ? `Pengeluaran sama dengan bulan lalu pada tanggal yang sama.` : `Pengeluaran ${ch > 0 ? 'naik' : 'turun'} ${Math.abs(ch)}% dibanding bulan lalu pada tanggal yang sama.`; }
+  const pct = t.masuk ? Math.round(t.keluar / t.masuk * 100) : null;
+  const fillCls = pct === null ? (t.keluar ? 'bad' : '') : pct > 100 ? 'bad' : pct > 80 ? 'warn' : '';
+  return `<section class="health" aria-label="Kondisi keuangan bulan ini">
+    <div class="health-top"><h2>Kondisi ${fmtMonth(cm)}</h2><span class="pill ${st[1]}">${st[2]} ${st[0]}</span></div>
+    <div class="trio"><div class="stat"><div class="k">Pemasukan</div><div class="v num amt-in">${rpS(t.masuk)}</div></div>
+      <div class="stat"><div class="k">Pengeluaran</div><div class="v num amt-out">${rpS(t.keluar)}</div></div>
+      <div class="stat"><div class="k">Sisa</div><div class="v num">${rpS(net)}</div></div></div>
+    <div><div class="meter" role="img" aria-label="Pengeluaran ${pct === null ? 'tanpa pemasukan' : pct + '% dari pemasukan'}"><i class="${fillCls}" style="width:${pct === null ? (t.keluar ? 100 : 0) : Math.min(100, pct)}%"></i><span class="mark"></span></div>
+      <div class="meter-cap"><span>${pct === null ? 'Belum ada pemasukan' : `Terpakai <b class="num" style="color:var(--fg)">${pct}%</b> dari pemasukan`}</span><span>Batas sehat 80%</span></div></div>
+    <p>${msg}</p>${cmp ? `<p class="hint" style="margin:0">${cmp}</p>` : ''}
+  </section>`;
+}
+function niceStep(v) { if (v <= 0) return 1; const p = Math.pow(10, Math.floor(Math.log10(v))), n = v / p; return (n <= 1 ? 1 : n <= 2 ? 2 : n <= 2.5 ? 2.5 : n <= 5 ? 5 : 10) * p; }
+function barPath(x, yTop, w, yBase) { const h = yBase - yTop; if (h < 0.5) return ''; const r = Math.min(4, w / 2, h); return `M${x},${yBase}V${yTop + r}Q${x},${yTop} ${x + r},${yTop}H${x + w - r}Q${x + w},${yTop} ${x + w},${yTop + r}V${yBase}Z`; }
+/* Income vs spending, last 6 months. Tap a month to see its numbers. */
+function trendSection(cm) {
+  const months = [5, 4, 3, 2, 1, 0].map(k => addMonths(cm, -k));
+  const data = months.map(ym => Object.assign({ ym }, totals(ym)));
+  const head = `<div class="sec-head"><h2>Pemasukan vs pengeluaran</h2><button class="link" data-act="go" data-tab="transaksi">Semua transaksi</button></div>`;
+  if (!data.some(d => d.masuk || d.keluar)) return `<section class="sec">${head}${emptyState('Grafik 6 bulan terakhir muncul setelah kamu mencatat transaksi.', 'Catat transaksi', 'newTx')}</section>`;
+  const sel = months.includes(ui.chartSel) ? ui.chartSel : cm, sd = data.find(d => d.ym === sel);
+  const max = Math.max(...data.map(d => Math.max(d.masuk, d.keluar))), step = niceStep(max / 3), top = Math.max(step, step * Math.ceil(max / step));
+  const X0 = 38, X1 = 336, Y0 = 10, Y1 = 132, gw = (X1 - X0) / 6, bw = Math.min(15, gw / 2 - 5);
+  const y = v => Y1 - (v / top) * (Y1 - Y0);
+  let s = '';
+  for (let v = step; v <= top + 1e-6; v += step) s += `<line class="ch-grid" x1="${X0}" x2="${X1}" y1="${y(v)}" y2="${y(v)}"/><text class="ch-lbl num" x="${X0 - 6}" y="${y(v) + 3.5}" text-anchor="end">${rpS(v).replace('Rp ', '')}</text>`;
+  s += `<text class="ch-lbl" x="${X0 - 6}" y="${Y1 + 3.5}" text-anchor="end">0</text>`;
+  data.forEach((d, i) => {
+    const gx = X0 + i * gw, cx = gx + gw / 2, on = d.ym === sel;
+    if (on) s += `<rect class="ch-sel" x="${gx + 2}" y="${Y0 - 6}" width="${gw - 4}" height="${Y1 - Y0 + 26}" rx="7"/>`;
+    s += `<path class="ch-in" d="${barPath(cx - bw - 1, y(d.masuk), bw, Y1)}"/><path class="ch-out" d="${barPath(cx + 1, y(d.keluar), bw, Y1)}"/>`;
+    s += `<text class="ch-lbl ${on ? 'on' : ''}" x="${cx}" y="${Y1 + 14}" text-anchor="middle">${BLN[+d.ym.slice(5) - 1]}</text>`;
+  });
+  s += `<line class="ch-base" x1="${X0}" x2="${X1}" y1="${Y1}" y2="${Y1}"/>`;
+  data.forEach((d, i) => s += `<rect class="ch-hit" data-act="chartSel" data-ym="${d.ym}" x="${X0 + i * gw}" y="0" width="${gw}" height="${Y1 + 20}"><title>${fmtMonth(d.ym)}: masuk ${rp(d.masuk)}, keluar ${rp(d.keluar)}</title></rect>`);
+  const net = sd.masuk - sd.keluar;
+  return `<section class="sec">${head}<div class="panel chart">
+    <div class="legend"><span><i style="background:var(--c-in)"></i>Pemasukan</span><span><i style="background:var(--c-out)"></i>Pengeluaran</span></div>
+    <svg viewBox="0 0 340 152" role="img" aria-label="Grafik pemasukan dan pengeluaran 6 bulan terakhir">${s}</svg>
+    <div class="ch-detail num"><span>${BLN[+sel.slice(5) - 1]} · Masuk<b>${rp(sd.masuk)}</b></span><span>Keluar<b>${rp(sd.keluar)}</b></span><span>Sisa<b style="color:${net < 0 ? 'var(--out)' : 'var(--fg)'}">${net < 0 ? '−' : ''}${rp(Math.abs(net))}</b></span></div>
+    <span class="hint" style="padding:0 4px">Ketuk bulan untuk melihat angkanya.</span></div></section>`;
+}
+
 function viewBeranda() {
   const bal = balances(), total = sum(Object.values(bal));
   const cm = curMonth(), t = totals(cm);
@@ -375,10 +461,7 @@ function viewBeranda() {
   h += `<section class="balance" aria-label="Saldo">
       <div><div class="lbl">Total saldo</div><div class="big num">${rp(total)}</div></div>
       <div class="accs">${META.accounts.map(a => `<div class="acc"><span>${esc(a.name)}</span><b class="num">${rpS(bal[a.id] || 0)}</b></div>`).join('')}</div></section>`;
-  h += `<section class="sec"><div class="sec-head"><h2>${fmtMonth(cm)}</h2><button class="link" data-act="go" data-tab="transaksi">Semua transaksi</button></div>
-    <div class="trio"><div class="stat"><div class="k">Pemasukan</div><div class="v num amt-in">${rpS(t.masuk)}</div></div>
-    <div class="stat"><div class="k">Pengeluaran</div><div class="v num amt-out">${rpS(t.keluar)}</div></div>
-    <div class="stat"><div class="k">Sisa</div><div class="v num">${rpS(t.masuk - t.keluar)}</div></div></div></section>`;
+  h += healthCard(cm) + trendSection(cm);
   if (soon.length || overBudget.length) {
     h += `<section class="sec">`;
     if (late.length) h += `<div class="alert bad"><span>⚠</span><span><b>${late.length} tagihan terlambat</b> senilai ${rp(sum(late, i => i.amount))}. Buka Tagihan untuk menandai yang sudah dibayar.</span></div>`;
@@ -790,6 +873,7 @@ const ACT = {
     const l = $('#dTxLbl'); if (l) l.textContent = H ? 'Catat uang pinjaman sebagai pemasukan' : 'Catat uang yang dipinjamkan sebagai pengeluaran';
   },
   month: d => { ui.month = addMonths(ui.month, +d.k); render(); },
+  chartSel: d => { ui.chartSel = d.ym; render(); },
   txFilter: d => { ui.txFilter = d.k; render(); },
   debtTab: d => { ui.debtTab = d.k; render(); },
   more: d => { ui.more = d.k || null; render(); window.scrollTo(0, 0); },
