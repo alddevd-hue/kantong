@@ -1,0 +1,849 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Kantong</title>
+<meta name="description" content="Catatan keuangan pribadi: pemasukan, pengeluaran, hutang, tagihan, anggaran.">
+<meta name="theme-color" content="#0B6E4F">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap">
+<style>
+/* Layout: one phone-width column, sticky header, fixed bottom tab bar, bottom sheets for forms */
+:root{
+  --bg:#F2F5F3; --surface:#FFFFFF; --surface-2:#E7EEEA; --fg:#13201B; --muted:#5A6B63; --line:#D5DFDA;
+  --accent:#0B6E4F; --accent-fg:#FFFFFF; --accent-soft:#D3EADF;
+  --in:#11805B; --out:#C0392F; --out-soft:#F7E0DD; --warn:#9A6514; --warn-soft:#FAEED6;
+  --card-ink:#F4FBF8; --card-bg:#0B5A41; --card-bg-2:#0E7352;
+  --shadow:0 1px 2px rgba(16,40,30,.06),0 6px 20px rgba(16,40,30,.06);
+  --font:"Plus Jakarta Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --r:14px;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0D1311; --surface:#151D1A; --surface-2:#1D2824; --fg:#E5EEE9; --muted:#94A69D; --line:#2A3631;
+  --accent:#43C493; --accent-fg:#06231A; --accent-soft:#173A2E;
+  --in:#52D3A2; --out:#F2847A; --out-soft:#3B201D; --warn:#E8B460; --warn-soft:#3A2F18;
+  --card-ink:#EAF7F1; --card-bg:#0F3E2F; --card-bg-2:#145640;
+  --shadow:0 1px 2px rgba(0,0,0,.3); color-scheme:dark;
+}}
+:root[data-theme="dark"]{
+  --bg:#0D1311; --surface:#151D1A; --surface-2:#1D2824; --fg:#E5EEE9; --muted:#94A69D; --line:#2A3631;
+  --accent:#43C493; --accent-fg:#06231A; --accent-soft:#173A2E;
+  --in:#52D3A2; --out:#F2847A; --out-soft:#3B201D; --warn:#E8B460; --warn-soft:#3A2F18;
+  --card-ink:#EAF7F1; --card-bg:#0F3E2F; --card-bg-2:#145640;
+  --shadow:0 1px 2px rgba(0,0,0,.3); color-scheme:dark;
+}
+*{box-sizing:border-box}
+:root{color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+[hidden]{display:none!important}
+img{max-width:100%}
+body{margin:0;min-height:100vh;overscroll-behavior-y:contain;background:var(--bg);color:var(--fg);font-family:var(--font);font-size:15px;line-height:1.45;-webkit-tap-highlight-color:transparent}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--bg)}
+button,input,select,textarea{font:inherit;color:inherit}
+.num{font-variant-numeric:tabular-nums}
+.app{max-width:560px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:0 calc(96px + env(safe-area-inset-bottom,0px))}
+header.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--bg);display:flex;align-items:center;justify-content:space-between;gap:12px;padding-block:14px 10px}
+.brand{font-weight:800;font-size:20px;letter-spacing:-.02em;display:flex;align-items:center;gap:8px}
+.brand svg{color:var(--accent)}
+.sync{font-size:12px;color:var(--muted);display:flex;align-items:center;gap:6px;text-align:right}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--accent);flex:none}
+.dot.local{background:var(--warn)}
+main{display:flex;flex-direction:column;gap:18px}
+h2{font-size:13px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin:0;font-weight:700}
+h3{margin:0;font-size:16px;font-weight:700}
+.sec{display:flex;flex-direction:column;gap:10px}
+.sec-head{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.link{background:none;border:0;color:var(--accent);font-weight:600;font-size:13px;padding:4px 0;cursor:pointer}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
+.row{display:flex;align-items:center;gap:12px;padding:12px 14px;border-top:1px solid var(--line);min-width:0}
+.row:first-child{border-top:0}
+button.row{width:100%;background:none;border-left:0;border-right:0;border-bottom:0;text-align:left;cursor:pointer}
+.panel>button.row:first-child{border-top:0}
+.row .grow{flex:1;min-width:0}
+.row .t{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row .s{font-size:12.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.amt-in{color:var(--in);font-weight:700}
+.amt-out{color:var(--out);font-weight:700}
+.ico{width:36px;height:36px;border-radius:10px;display:grid;place-items:center;flex:none;background:var(--surface-2);color:var(--muted);font-size:13px;font-weight:800}
+.ico.in{background:var(--accent-soft);color:var(--in)}
+.ico.out{background:var(--out-soft);color:var(--out)}
+/* Balance card */
+.balance{background:linear-gradient(140deg,var(--card-bg),var(--card-bg-2));color:var(--card-ink);border-radius:20px;padding:18px 18px 14px;display:flex;flex-direction:column;gap:12px;position:relative;overflow:hidden}
+.balance::after{content:"";position:absolute;right:-40px;top:-40px;width:160px;height:160px;border-radius:50%;border:22px solid rgba(255,255,255,.06)}
+.balance .lbl{font-size:12px;letter-spacing:.08em;text-transform:uppercase;opacity:.8;font-weight:600}
+.balance .big{font-size:clamp(28px,8vw,36px);font-weight:800;letter-spacing:-.02em;line-height:1.1}
+.accs{display:flex;gap:8px;overflow-x:auto;padding-bottom:2px;scrollbar-width:none}
+.accs::-webkit-scrollbar{display:none}
+.acc{flex:none;background:rgba(255,255,255,.1);border-radius:10px;padding:7px 10px;font-size:12px}
+.acc b{display:block;font-size:13.5px}
+.trio{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.stat{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px 12px;min-width:0}
+.stat .k{font-size:11.5px;color:var(--muted);font-weight:600}
+.stat .v{font-weight:800;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.alert{display:flex;gap:10px;align-items:flex-start;padding:11px 13px;border-radius:12px;background:var(--warn-soft);color:var(--fg);font-size:13.5px}
+.alert.bad{background:var(--out-soft)}
+.alert b{font-weight:700}
+.pill{font-size:11.5px;font-weight:700;padding:3px 8px;border-radius:999px;white-space:nowrap;background:var(--surface-2);color:var(--muted)}
+.pill.ok{background:var(--accent-soft);color:var(--in)}
+.pill.bad{background:var(--out-soft);color:var(--out)}
+.pill.warn{background:var(--warn-soft);color:var(--warn)}
+.bar{height:8px;border-radius:99px;background:var(--surface-2);overflow:hidden}
+.bar i{display:block;height:100%;background:var(--accent);border-radius:99px}
+.bar i.warn{background:var(--warn)} .bar i.bad{background:var(--out)}
+.cat-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;padding:10px 14px;border-top:1px solid var(--line)}
+.cat-row:first-child{border-top:0}
+.cat-row .bar{grid-column:1/-1}
+.empty{padding:22px 16px;text-align:center;color:var(--muted);font-size:14px;display:flex;flex-direction:column;gap:10px;align-items:center}
+.btn{border:0;border-radius:12px;padding:11px 16px;font-weight:700;cursor:pointer;background:var(--accent);color:var(--accent-fg)}
+.btn.ghost{background:var(--surface-2);color:var(--fg)}
+.btn.danger{background:var(--out-soft);color:var(--out)}
+.btn.sm{padding:7px 12px;font-size:13px;border-radius:10px}
+.btn:focus-visible,.link:focus-visible,button.row:focus-visible,.tab:focus-visible,.seg button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.monthbar{display:flex;align-items:center;justify-content:space-between;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:4px}
+.monthbar button{background:none;border:0;width:40px;height:36px;border-radius:9px;cursor:pointer;font-size:18px;color:var(--fg)}
+.monthbar b{font-weight:700}
+.seg{display:flex;background:var(--surface-2);border-radius:12px;padding:3px;gap:3px}
+.seg button{flex:1;border:0;background:none;border-radius:9px;padding:8px 6px;font-weight:600;font-size:13.5px;cursor:pointer;color:var(--muted)}
+.seg button.on{background:var(--surface);color:var(--fg);box-shadow:var(--shadow)}
+.dayhead{font-size:12.5px;font-weight:700;color:var(--muted);padding:2px 2px 0;display:flex;justify-content:space-between}
+.mchart{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;align-items:end;height:120px;padding:12px 14px 8px}
+.mchart .col{display:flex;flex-direction:column;align-items:center;gap:6px;height:100%;justify-content:flex-end;min-width:0}
+.mchart .col i{width:70%;max-width:44px;background:var(--accent);border-radius:7px 7px 3px 3px;min-height:3px}
+.mchart .col.cur i{background:var(--warn)}
+.mchart .col span{font-size:11px;color:var(--muted);font-weight:600}
+.mchart .col em{font-style:normal;font-size:11px;font-weight:700;white-space:nowrap}
+.banner{display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--accent-soft);border-radius:12px;padding:10px 12px;font-size:13px}
+/* Bottom nav */
+nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:6;background:var(--surface);border-top:1px solid var(--line);display:flex;justify-content:center;padding-bottom:env(safe-area-inset-bottom,0px);padding-left:env(safe-area-inset-left,0px);padding-right:env(safe-area-inset-right,0px)}
+nav.tabs .in{display:flex;width:100%;max-width:560px}
+.tab{flex:1;background:none;border:0;padding:9px 2px 10px;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11px;font-weight:600;color:var(--muted);cursor:pointer}
+.tab svg{width:22px;height:22px}
+.tab.on{color:var(--accent)}
+.fab{position:fixed;right:max(18px,calc(50% - 262px));bottom:calc(76px + env(safe-area-inset-bottom,0px));z-index:7;width:56px;height:56px;border-radius:18px;border:0;background:var(--accent);color:var(--accent-fg);display:grid;place-items:center;box-shadow:0 6px 18px rgba(11,110,79,.35);cursor:pointer}
+.fab svg{width:26px;height:26px}
+@media (min-width:600px){.fab{right:calc(50% - 262px + env(safe-area-inset-right,0px))}}
+/* Sheet */
+.scrim{position:fixed;inset:0;background:rgba(5,15,11,.45);z-index:20;display:flex;align-items:flex-end;justify-content:center}
+.sheet{background:var(--surface);width:100%;max-width:560px;max-height:92%;overflow:auto;border-radius:20px 20px 0 0;padding:8px max(18px,env(safe-area-inset-right,0px)) calc(18px + env(safe-area-inset-bottom,0px)) max(18px,env(safe-area-inset-left,0px));animation:up .18s ease-out}
+@keyframes up{from{transform:translateY(24px);opacity:.6}to{transform:none;opacity:1}}
+@media (prefers-reduced-motion:reduce){.sheet{animation:none}}
+.grab{width:40px;height:4px;border-radius:9px;background:var(--line);margin:4px auto 12px}
+.sheet h3{font-size:18px;margin-bottom:14px}
+form.f{display:flex;flex-direction:column;gap:13px}
+.fld{display:flex;flex-direction:column;gap:5px;min-width:0}
+.fld>label,.fld>.lab{font-size:12.5px;font-weight:700;color:var(--muted)}
+.fld input,.fld select,.fld textarea{width:100%;background:var(--bg);border:1px solid var(--line);border-radius:11px;padding:11px 12px;font-size:16px;min-width:0}
+.fld input:focus,.fld select:focus,.fld textarea:focus{outline:2px solid var(--accent);outline-offset:-1px}
+.fld input.big{font-size:26px;font-weight:800;padding:10px 12px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.check{display:flex;gap:10px;align-items:center;font-size:14px}
+.check input{width:20px;height:20px;accent-color:var(--accent)}
+.actions{display:flex;gap:10px;margin-top:4px}
+.actions .btn{flex:1}
+.hint{font-size:12.5px;color:var(--muted)}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(140px + env(safe-area-inset-bottom,0px));z-index:30;background:var(--fg);color:var(--bg);padding:10px 16px;border-radius:12px;font-size:14px;font-weight:600;max-width:calc(100% - 32px)}
+.menu .row .ico{background:var(--accent-soft);color:var(--accent)}
+.chev{color:var(--muted)}
+textarea.dump{width:100%;height:160px;font-family:ui-monospace,monospace;font-size:12px;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:8px}
+.paylist{font-size:13px;display:flex;flex-direction:column;gap:4px;background:var(--bg);border-radius:10px;padding:10px 12px}
+.paylist div{display:flex;justify-content:space-between;gap:8px}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="top">
+    <div class="brand"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7.5h14.5a1.5 1.5 0 0 1 1.5 1.5v9.5a1.5 1.5 0 0 1-1.5 1.5H5.5A1.5 1.5 0 0 1 4 18.5z"/><path d="M4 7.5 15.5 4v3.5"/><circle cx="16" cy="14" r="1.3" fill="currentColor"/></svg>Kantong</div>
+    <div class="sync" id="sync"><span class="dot local"></span>Memuat…</div>
+  </header>
+  <main id="main"></main>
+</div>
+
+<button class="fab" id="fab" data-act="newTx" aria-label="Catat transaksi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
+
+<nav class="tabs" aria-label="Menu utama"><div class="in" id="tabs"></div></nav>
+<div id="sheetRoot"></div>
+<div id="toastRoot"></div>
+
+<script>
+(() => {
+'use strict';
+/* ---------- helpers ---------- */
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+const pad = n => String(n).padStart(2, '0');
+const todayStr = () => { const d = new Date(); return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`; };
+const curMonth = () => todayStr().slice(0, 7);
+const addMonths = (ym, k) => { let [y, m] = ym.split('-').map(Number); m += k; y += Math.floor((m-1)/12); m = ((m-1)%12+12)%12+1; return `${y}-${pad(m)}`; };
+const daysIn = ym => { const [y, m] = ym.split('-').map(Number); return new Date(y, m, 0).getDate(); };
+const BULAN = ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
+const BLN = ['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'];
+const HARI = ['Minggu','Senin','Selasa','Rabu','Kamis','Jumat','Sabtu'];
+const fmtMonth = ym => `${BULAN[+ym.slice(5,7)-1]} ${ym.slice(0,4)}`;
+const fmtDate = d => d ? `${+d.slice(8,10)} ${BLN[+d.slice(5,7)-1]} ${d.slice(0,4)}` : '';
+const fmtDay = d => { const [y,m,dd] = d.split('-').map(Number); return `${HARI[new Date(y,m-1,dd).getDay()]}, ${dd} ${BLN[m-1]}`; };
+const daysBetween = (a, b) => { const p = s => { const [y,m,d] = s.split('-').map(Number); return Date.UTC(y,m-1,d); }; return Math.round((p(b)-p(a))/864e5); };
+const rp = n => (n < 0 ? '−' : '') + 'Rp ' + Math.abs(Math.round(n || 0)).toLocaleString('id-ID');
+const rpS = n => { const a = Math.abs(n || 0); let s;
+  if (a >= 1e9) s = (a/1e9).toFixed(1).replace('.', ',').replace(',0','') + ' M';
+  else if (a >= 1e6) s = (a/1e6).toFixed(1).replace('.', ',').replace(',0','') + ' jt';
+  else if (a >= 1e3) s = Math.round(a/1e3) + ' rb'; else s = String(Math.round(a));
+  return (n < 0 ? '−' : '') + 'Rp ' + s; };
+const parseAmt = v => Number(String(v || '').replace(/\D/g, '')) || 0;
+const fmtAmtInput = n => n ? Number(n).toLocaleString('id-ID') : '';
+const clean = o => JSON.parse(JSON.stringify(o));
+const sum = (arr, f) => arr.reduce((s, x) => s + (f ? f(x) : x), 0);
+
+const CAT_OUT = ['Makan & Minum','Belanja Harian','Transportasi','Tagihan & Utilitas','Rumah','Kesehatan','Pendidikan','Anak & Keluarga','Hiburan','Pakaian','Cicilan','Bayar Hutang','Pinjamkan Uang','Sedekah & Donasi','Pajak & Admin','Lainnya'];
+const CAT_IN = ['Gaji','Bonus & THR','Usaha','Freelance','Investasi','Terima Piutang','Pinjaman Diterima','Hadiah','Lainnya'];
+const ACC_TYPES = {tunai:'Tunai', bank:'Bank', ewallet:'E-wallet'};
+const initials = s => (s || '?').split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0]).join('').toUpperCase();
+
+/* ---------- state ---------- */
+const defaultMeta = () => ({ v: 1, accounts: [{ id: 'tunai', name: 'Tunai', type: 'tunai', initial: 0 }], debts: [], bills: [], budgets: [], goals: [] });
+const normalize = m => { const d = defaultMeta(); m = Object.assign(d, m || {}); ['accounts','debts','bills','budgets','goals'].forEach(k => { if (!Array.isArray(m[k])) m[k] = []; }); if (!m.accounts.length) m.accounts = defaultMeta().accounts; return m; };
+let META = defaultMeta();
+let TX = [];
+const TABS = ['beranda','transaksi','tagihan','hutang','lainnya'];
+const ui = { tab: 'beranda', month: curMonth(), txFilter: 'semua', debtTab: 'hutang', more: null, loading: true, note: '' };
+
+/* ---------- storage: claude db (private per person) or this device ---------- */
+const LKEY = 'kantong:v1';
+const Store = {
+  mode: 'local', metaRef: null, txCol: null, writing: false, dirty: false, readOnly: false,
+  async init() {
+    let db = null, user = null;
+    try { if (window.claude && window.claude.use) [db, user] = await Promise.all([window.claude.use('db'), window.claude.use('user')]); } catch (e) {}
+    let uid = null;
+    try { uid = user ? await user.id() : null; } catch (e) {}
+    if (db && uid) {
+      this.mode = 'cloud';
+      this.metaRef = db.doc(`data/users/${uid}/kantong`);
+      this.txCol = this.metaRef.collection('tx');
+      let gotMeta = false, gotTx = false;
+      const timer = setTimeout(() => { if (ui.loading) { ui.note = 'Data belum bisa dimuat. Periksa koneksi internet.'; render(); } }, 10000);
+      const done = () => { if (gotMeta && gotTx && ui.loading) { ui.loading = false; ui.note = ''; clearTimeout(timer); } };
+      this.metaRef.onSnapshot(s => {
+        if (!this.writing && !this.dirty) META = s.exists ? normalize(clean(s.data())) : defaultMeta();
+        if (!s.metadata.fromCache) gotMeta = true; done(); render();
+      }, e => this.fail(e, timer));
+      this.txCol.onSnapshot(s => {
+        TX = s.docs.map(d => Object.assign({}, d.data(), { id: d.id }));
+        if (!s.metadata.fromCache) gotTx = true; done(); render();
+      }, e => this.fail(e, timer));
+    } else {
+      this.mode = 'local';
+      try { const raw = localStorage.getItem(LKEY); if (raw) { const o = JSON.parse(raw); META = normalize(o.meta); TX = Array.isArray(o.tx) ? o.tx : []; } } catch (e) {}
+      ui.loading = false; render();
+    }
+  },
+  fail(e, timer) { clearTimeout(timer); ui.loading = false; ui.note = e && e.code === 'revoked' ? 'Akses data berakhir. Muat ulang halaman.' : 'Koneksi ke penyimpanan terputus. Muat ulang halaman.'; render(); },
+  saveLocal() { try { localStorage.setItem(LKEY, JSON.stringify({ meta: META, tx: TX })); } catch (e) { toast('Penyimpanan perangkat penuh atau diblokir.'); } },
+  errMsg(e) { const c = e && e.code; if (c === 'quota_exceeded') return 'Kapasitas penyimpanan penuh. Hapus data lama dulu.'; if (c === 'invalid_argument') return 'Kamu tidak punya izin menyimpan di halaman ini.'; return 'Gagal menyimpan. Coba lagi.'; },
+  async saveMeta() {
+    if (this.mode === 'local') { this.saveLocal(); return; }
+    this.dirty = true;
+    if (this.writing) return;
+    this.writing = true;
+    try { while (this.dirty) { this.dirty = false; await this.metaRef.set(clean(META)); } }
+    catch (e) { this.dirty = false; toast(this.errMsg(e)); }
+    finally { this.writing = false; }
+  },
+  async putTx(t) {
+    t = clean(t);
+    const i = TX.findIndex(x => x.id === t.id); if (i >= 0) TX[i] = t; else TX.push(t);
+    if (this.mode === 'local') { this.saveLocal(); return; }
+    try { const { id, ...body } = t; await this.txCol.doc(id).set(body); } catch (e) { toast(this.errMsg(e)); }
+  },
+  async delTx(id) {
+    TX = TX.filter(x => x.id !== id);
+    if (this.mode === 'local') { this.saveLocal(); return; }
+    try { await this.txCol.doc(id).delete(); } catch (e) { toast(this.errMsg(e)); }
+  },
+  async replaceAll(meta, txs) {
+    const old = TX.map(t => t.id);
+    META = normalize(meta); TX = txs.map(clean);
+    if (this.mode === 'local') { this.saveLocal(); render(); return; }
+    render();
+    const keep = new Set(TX.map(t => t.id));
+    for (const id of old) if (!keep.has(id)) { try { await this.txCol.doc(id).delete(); } catch (e) {} }
+    for (const t of TX) { const { id, ...body } = t; try { await this.txCol.doc(id).set(body); } catch (e) { toast(this.errMsg(e)); break; } }
+    await this.saveMeta();
+  }
+};
+
+/* ---------- calculations ---------- */
+const accName = id => (META.accounts.find(a => a.id === id) || {}).name || 'Akun terhapus';
+function balances() {
+  const b = {}; META.accounts.forEach(a => b[a.id] = +a.initial || 0);
+  TX.forEach(t => {
+    const a = +t.amount || 0;
+    if (t.type === 'masuk') b[t.account] = (b[t.account] || 0) + a;
+    else if (t.type === 'keluar') b[t.account] = (b[t.account] || 0) - a;
+    else if (t.type === 'transfer') { b[t.account] = (b[t.account] || 0) - a; b[t.toAccount] = (b[t.toAccount] || 0) + a; }
+  });
+  return b;
+}
+const txIn = ym => TX.filter(t => t.date && t.date.slice(0, 7) === ym);
+const totals = ym => { const l = txIn(ym); return { masuk: sum(l.filter(t => t.type === 'masuk'), t => +t.amount), keluar: sum(l.filter(t => t.type === 'keluar'), t => +t.amount) }; };
+const debtPaid = d => sum(d.payments || [], p => +p.amount);
+const debtLeft = d => Math.max(0, (+d.amount || 0) - debtPaid(d));
+function occurrences(b, ym) {
+  if (b.freq === 'sekali') return b.date && b.date.slice(0, 7) === ym ? [b.date] : [];
+  if (!b.start || ym < b.start) return [];
+  if (b.end && ym > b.end) return [];
+  if (b.freq === 'tahunan' && ym.slice(5) !== b.start.slice(5)) return [];
+  return [`${ym}-${pad(Math.min(+b.day || 1, daysIn(ym)))}`];
+}
+/* Items due in a month: bills plus debts with a due date (overdue debts roll into the current month) */
+function dueItems(ym) {
+  const cm = curMonth(), items = [];
+  META.bills.forEach(b => occurrences(b, ym).forEach(date => items.push({ kind: 'bill', b, ym, date, amount: +b.amount || 0, paid: !!(b.paid && b.paid[ym]) })));
+  META.debts.filter(d => d.dir === 'hutang' && d.due && debtLeft(d) > 0).forEach(d => {
+    const m = d.due.slice(0, 7);
+    if (m === ym || (ym === cm && m < cm)) items.push({ kind: 'debt', d, ym, date: d.due, amount: debtLeft(d), paid: false });
+  });
+  return items.sort((a, b) => a.date.localeCompare(b.date));
+}
+function dueStatus(it) {
+  if (it.paid) return ['Lunas', 'ok'];
+  const n = daysBetween(todayStr(), it.date);
+  if (n < 0) return [`Terlambat ${-n} hari`, 'bad'];
+  if (n === 0) return ['Hari ini', 'bad'];
+  if (n <= 7) return [`${n} hari lagi`, 'warn'];
+  return ['Belum dibayar', ''];
+}
+const isDemo = () => META.demo === true;
+
+/* ---------- icons ---------- */
+const I = {
+  beranda: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10.5 12 4l8 6.5V19a1 1 0 0 1-1 1h-4.5v-5.5h-5V20H5a1 1 0 0 1-1-1z"/></svg>',
+  transaksi: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4v16M3.5 16.5 7 20l3.5-3.5M17 20V4m3.5 3.5L17 4l-3.5 3.5"/></svg>',
+  tagihan: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M8.5 3v4M15.5 3v4"/></svg>',
+  hutang: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 19c.6-3 2.8-4.8 5.5-4.8s4.9 1.8 5.5 4.8M16 6.5h5M18.5 4v5"/></svg>',
+  lainnya: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="5" cy="12" r="1.4" fill="currentColor"/><circle cx="12" cy="12" r="1.4" fill="currentColor"/><circle cx="19" cy="12" r="1.4" fill="currentColor"/></svg>'
+};
+const TAB_LABEL = { beranda: 'Beranda', transaksi: 'Transaksi', tagihan: 'Tagihan', hutang: 'Hutang', lainnya: 'Lainnya' };
+
+/* ---------- render ---------- */
+function txRow(t) {
+  const isIn = t.type === 'masuk', isTr = t.type === 'transfer';
+  const sub = isTr ? `${esc(accName(t.account))} → ${esc(accName(t.toAccount))}` : `${esc(t.category)} · ${esc(accName(t.account))}`;
+  return `<button class="row" data-act="editTx" data-id="${esc(t.id)}">
+    <span class="ico ${isTr ? '' : isIn ? 'in' : 'out'}">${isTr ? '⇄' : isIn ? '+' : '−'}</span>
+    <span class="grow"><span class="t" style="display:block">${esc(t.note || (isTr ? 'Transfer' : t.category))}</span><span class="s" style="display:block">${sub}</span></span>
+    <span class="num ${isTr ? '' : isIn ? 'amt-in' : 'amt-out'}">${isIn ? '+' : isTr ? '' : '−'}${rp(t.amount).replace('−', '')}</span></button>`;
+}
+function dueRow(it) {
+  const [lbl, cls] = dueStatus(it);
+  const name = it.kind === 'bill' ? it.b.name : `Hutang: ${it.d.name}`;
+  const act = it.kind === 'bill'
+    ? (it.paid ? `<button class="btn ghost sm" data-act="unpayBill" data-id="${esc(it.b.id)}" data-ym="${it.ym}">Batal</button>` : `<button class="btn sm" data-act="payBill" data-id="${esc(it.b.id)}" data-ym="${it.ym}">Bayar</button>`)
+    : `<button class="btn sm" data-act="payDebt" data-id="${esc(it.d.id)}">Bayar</button>`;
+  const sub = it.kind === 'bill' ? `${fmtDate(it.date)} · ${esc(it.b.freq === 'bulanan' ? (it.b.end ? 'Cicilan s/d ' + fmtMonth(it.b.end) : 'Tiap bulan') : it.b.freq === 'tahunan' ? 'Tiap tahun' : 'Sekali')}` : `Jatuh tempo ${fmtDate(it.date)}`;
+  return `<div class="row">
+    <span class="grow"><span class="t" style="display:block">${esc(name)}</span><span class="s" style="display:block">${sub}</span>
+      <span style="display:flex;gap:6px;align-items:center;margin-top:5px"><span class="pill ${cls}">${lbl}</span><b class="num" style="font-size:14px">${rp(it.amount)}</b></span></span>
+    ${act}</div>`;
+}
+function emptyState(text, btnLabel, act) {
+  return `<div class="panel"><div class="empty"><span>${text}</span>${btnLabel ? `<button class="btn sm" data-act="${act}">${btnLabel}</button>` : ''}</div></div>`;
+}
+
+function viewBeranda() {
+  const bal = balances(), total = sum(Object.values(bal));
+  const cm = curMonth(), t = totals(cm);
+  const items = [0, 1].flatMap(k => dueItems(addMonths(cm, k))).filter(i => !i.paid);
+  const soon = items.filter(i => daysBetween(todayStr(), i.date) <= 7);
+  const late = soon.filter(i => daysBetween(todayStr(), i.date) < 0);
+  const spent = {}; txIn(cm).filter(x => x.type === 'keluar').forEach(x => spent[x.category] = (spent[x.category] || 0) + (+x.amount));
+  const overBudget = META.budgets.map(b => ({ b, used: spent[b.category] || 0 })).filter(o => o.b.amount > 0 && o.used >= o.b.amount * 0.8);
+  const cats = Object.entries(spent).sort((a, b) => b[1] - a[1]);
+  const maxCat = cats.length ? cats[0][1] : 1;
+  const hut = sum(META.debts.filter(d => d.dir === 'hutang'), debtLeft), piu = sum(META.debts.filter(d => d.dir === 'piutang'), debtLeft);
+  const recent = [...TX].sort((a, b) => (b.date + (b.created || '')).localeCompare(a.date + (a.created || ''))).slice(0, 5);
+  const firstUse = !TX.length && !META.bills.length && !META.debts.length;
+
+  let h = '';
+  if (firstUse) h += `<div class="panel"><div class="empty" style="align-items:stretch;text-align:left">
+      <h3>Selamat datang di Kantong</h3>
+      <span>Catat pemasukan dan pengeluaran, pantau hutang dan piutang, dan lihat tagihan 3 bulan ke depan. Mulai dengan tombol <b>+</b> di kanan bawah.</span>
+      <div class="actions"><button class="btn" data-act="newTx">Catat transaksi pertama</button><button class="btn ghost" data-act="loadDemo">Coba data contoh</button></div></div></div>`;
+  h += `<section class="balance" aria-label="Saldo">
+      <div><div class="lbl">Total saldo</div><div class="big num">${rp(total)}</div></div>
+      <div class="accs">${META.accounts.map(a => `<div class="acc"><span>${esc(a.name)}</span><b class="num">${rpS(bal[a.id] || 0)}</b></div>`).join('')}</div></section>`;
+  h += `<section class="sec"><div class="sec-head"><h2>${fmtMonth(cm)}</h2><button class="link" data-act="go" data-tab="transaksi">Semua transaksi</button></div>
+    <div class="trio"><div class="stat"><div class="k">Pemasukan</div><div class="v num amt-in">${rpS(t.masuk)}</div></div>
+    <div class="stat"><div class="k">Pengeluaran</div><div class="v num amt-out">${rpS(t.keluar)}</div></div>
+    <div class="stat"><div class="k">Sisa</div><div class="v num">${rpS(t.masuk - t.keluar)}</div></div></div></section>`;
+  if (soon.length || overBudget.length) {
+    h += `<section class="sec">`;
+    if (late.length) h += `<div class="alert bad"><span>⚠</span><span><b>${late.length} tagihan terlambat</b> senilai ${rp(sum(late, i => i.amount))}. Buka Tagihan untuk menandai yang sudah dibayar.</span></div>`;
+    const near = soon.length - late.length;
+    if (near > 0) h += `<div class="alert"><span>⏰</span><span><b>${near} tagihan jatuh tempo dalam 7 hari</b> senilai ${rp(sum(soon.filter(i => daysBetween(todayStr(), i.date) >= 0), i => i.amount))}.</span></div>`;
+    overBudget.forEach(o => h += `<div class="alert ${o.used > o.b.amount ? 'bad' : ''}"><span>◔</span><span>Anggaran <b>${esc(o.b.category)}</b> sudah terpakai ${Math.round(o.used / o.b.amount * 100)}% (${rpS(o.used)} dari ${rpS(o.b.amount)}).</span></div>`);
+    h += `</section>`;
+  }
+  h += `<section class="sec"><div class="sec-head"><h2>Tagihan terdekat</h2><button class="link" data-act="go" data-tab="tagihan">Lihat 3 bulan</button></div>
+    ${items.length ? `<div class="panel">${items.slice(0, 4).map(dueRow).join('')}</div>` : emptyState('Belum ada tagihan dalam 2 bulan ini.', 'Tambah tagihan', 'newBill')}</section>`;
+  h += `<section class="sec"><h2>Pengeluaran per kategori</h2>${cats.length ? `<div class="panel">${cats.map(([c, v]) => {
+      const bud = META.budgets.find(b => b.category === c);
+      return `<div class="cat-row"><span>${esc(c)}</span><b class="num">${rp(v)}${bud ? `<span class="hint"> / ${rpS(bud.amount)}</span>` : ''}</b><div class="bar"><i style="width:${Math.max(2, v / maxCat * 100)}%"></i></div></div>`; }).join('')}</div>` : emptyState('Belum ada pengeluaran bulan ini.')}</section>`;
+  h += `<section class="sec"><div class="sec-head"><h2>Hutang & piutang</h2><button class="link" data-act="go" data-tab="hutang">Detail</button></div>
+    <div class="trio" style="grid-template-columns:1fr 1fr"><div class="stat"><div class="k">Sisa hutang saya</div><div class="v num amt-out">${rp(hut)}</div></div>
+    <div class="stat"><div class="k">Piutang (orang lain ke saya)</div><div class="v num amt-in">${rp(piu)}</div></div></div></section>`;
+  h += `<section class="sec"><h2>Transaksi terakhir</h2>${recent.length ? `<div class="panel">${recent.map(txRow).join('')}</div>` : emptyState('Belum ada transaksi.', 'Catat transaksi', 'newTx')}</section>`;
+  return h;
+}
+
+function viewTransaksi() {
+  const ym = ui.month, t = totals(ym);
+  let list = txIn(ym);
+  if (ui.txFilter !== 'semua') list = list.filter(x => x.type === ui.txFilter);
+  list.sort((a, b) => (b.date + (b.created || '')).localeCompare(a.date + (a.created || '')));
+  const byDay = {}; list.forEach(x => (byDay[x.date] = byDay[x.date] || []).push(x));
+  let h = `<div class="monthbar"><button data-act="month" data-k="-1" aria-label="Bulan sebelumnya">‹</button><b>${fmtMonth(ym)}</b><button data-act="month" data-k="1" aria-label="Bulan berikutnya">›</button></div>
+    <div class="trio"><div class="stat"><div class="k">Pemasukan</div><div class="v num amt-in">${rpS(t.masuk)}</div></div>
+    <div class="stat"><div class="k">Pengeluaran</div><div class="v num amt-out">${rpS(t.keluar)}</div></div>
+    <div class="stat"><div class="k">Sisa</div><div class="v num">${rpS(t.masuk - t.keluar)}</div></div></div>
+    <div class="seg" role="tablist">${[['semua','Semua'],['masuk','Masuk'],['keluar','Keluar'],['transfer','Transfer']].map(([k, l]) => `<button class="${ui.txFilter === k ? 'on' : ''}" data-act="txFilter" data-k="${k}">${l}</button>`).join('')}</div>`;
+  const days = Object.keys(byDay);
+  if (!days.length) h += emptyState(`Tidak ada transaksi di ${fmtMonth(ym)}.`, 'Catat transaksi', 'newTx');
+  days.forEach(d => {
+    const net = sum(byDay[d], x => x.type === 'masuk' ? +x.amount : x.type === 'keluar' ? -x.amount : 0);
+    h += `<div class="sec" style="gap:6px"><div class="dayhead"><span>${fmtDay(d)}</span><span class="num">${net >= 0 ? '+' : ''}${rp(net)}</span></div><div class="panel">${byDay[d].map(txRow).join('')}</div></div>`;
+  });
+  return h;
+}
+
+function viewTagihan() {
+  const cm = curMonth(), months = [0, 1, 2, 3].map(k => addMonths(cm, k));
+  const groups = months.map(ym => ({ ym, items: dueItems(ym) }));
+  const unpaid = g => sum(g.items.filter(i => !i.paid), i => i.amount);
+  const totalAll = sum(groups, g => sum(g.items, i => i.amount));
+  const totalUnpaid = sum(groups, unpaid);
+  const max = Math.max(1, ...groups.map(g => sum(g.items, i => i.amount)));
+  let h = `<div class="stat" style="padding:14px"><div class="k">Belum dibayar · ${BLN[+cm.slice(5)-1]} – ${fmtMonth(months[3])}</div><div class="num" style="font-size:26px;font-weight:800">${rp(totalUnpaid)}</div><div class="hint">Total semua tagihan periode ini ${rp(totalAll)}</div></div>`;
+  h += `<div class="panel"><div class="mchart">${groups.map((g, i) => { const v = sum(g.items, x => x.amount); return `<div class="col ${i === 0 ? 'cur' : ''}"><em class="num">${v ? rpS(v).replace('Rp ', '') : '–'}</em><i style="height:${Math.max(3, v / max * 70)}%"></i><span>${i === 0 ? 'Bulan ini' : BLN[+g.ym.slice(5)-1]}</span></div>`; }).join('')}</div></div>`;
+  groups.forEach((g, i) => {
+    h += `<section class="sec"><div class="sec-head"><h2>${i === 0 ? 'Bulan ini · ' : ''}${fmtMonth(g.ym)}</h2><span class="hint num">Sisa ${rp(unpaid(g))}</span></div>
+      ${g.items.length ? `<div class="panel">${g.items.map(dueRow).join('')}</div>` : emptyState('Tidak ada tagihan.')}</section>`;
+  });
+  h += `<section class="sec"><div class="sec-head"><h2>Daftar tagihan rutin</h2><button class="link" data-act="newBill">+ Tambah</button></div>
+    ${META.bills.length ? `<div class="panel">${META.bills.map(b => `<button class="row" data-act="editBill" data-id="${esc(b.id)}"><span class="ico">${esc(initials(b.name))}</span><span class="grow"><span class="t" style="display:block">${esc(b.name)}</span><span class="s" style="display:block">${b.freq === 'sekali' ? 'Sekali · ' + fmtDate(b.date) : (b.freq === 'tahunan' ? 'Tiap tahun' : 'Tiap bulan') + ' tgl ' + esc(b.day) + (b.end ? ' · s/d ' + fmtMonth(b.end) : '')}</span></span><span class="num" style="font-weight:700">${rp(b.amount)}</span></button>`).join('')}</div>` : emptyState('Masukkan tagihan rutin seperti listrik, internet, kos, cicilan, atau BPJS. Kantong akan menghitung jadwalnya.', 'Tambah tagihan', 'newBill')}</section>`;
+  return h;
+}
+
+function viewHutang() {
+  const dir = ui.debtTab;
+  const list = META.debts.filter(d => d.dir === dir);
+  const open = list.filter(d => debtLeft(d) > 0).sort((a, b) => (a.due || '9999').localeCompare(b.due || '9999'));
+  const done = list.filter(d => debtLeft(d) <= 0);
+  let h = `<div class="seg">${[['hutang','Hutang saya'],['piutang','Piutang']].map(([k, l]) => `<button class="${dir === k ? 'on' : ''}" data-act="debtTab" data-k="${k}">${l}</button>`).join('')}</div>
+    <div class="stat" style="padding:14px"><div class="k">${dir === 'hutang' ? 'Total yang masih harus saya bayar' : 'Total yang masih harus diterima'}</div><div class="num ${dir === 'hutang' ? 'amt-out' : 'amt-in'}" style="font-size:26px;font-weight:800">${rp(sum(open, debtLeft))}</div><div class="hint">${open.length} catatan aktif · ${done.length} lunas</div></div>
+    <button class="btn" data-act="newDebt">+ ${dir === 'hutang' ? 'Catat hutang baru' : 'Catat piutang baru'}</button>`;
+  const card = d => {
+    const left = debtLeft(d), paid = debtPaid(d), pct = d.amount ? Math.min(100, paid / d.amount * 100) : 0;
+    let due = '';
+    if (left > 0 && d.due) { const n = daysBetween(todayStr(), d.due); due = `<span class="pill ${n < 0 ? 'bad' : n <= 7 ? 'warn' : ''}">${n < 0 ? 'Lewat ' + (-n) + ' hari' : 'Jatuh tempo ' + fmtDate(d.due)}</span>`; }
+    if (left <= 0) due = '<span class="pill ok">Lunas</span>';
+    return `<div class="row" style="flex-direction:column;align-items:stretch;gap:8px">
+      <div style="display:flex;gap:12px;align-items:center;min-width:0"><span class="ico ${dir === 'hutang' ? 'out' : 'in'}">${esc(initials(d.name))}</span>
+        <span class="grow" style="min-width:0"><span class="t" style="display:block">${esc(d.name)}</span><span class="s" style="display:block">${esc(d.note || 'Dicatat ' + fmtDate(d.date))}</span></span>${due}</div>
+      <div class="bar"><i style="width:${pct}%"></i></div>
+      <div style="display:flex;justify-content:space-between;font-size:13px;gap:8px" class="num"><span>Dibayar ${rp(paid)} dari ${rp(d.amount)}</span><b>Sisa ${rp(left)}</b></div>
+      <div class="actions" style="margin:0">${left > 0 ? `<button class="btn sm" data-act="payDebt" data-id="${esc(d.id)}">${dir === 'hutang' ? 'Catat pembayaran' : 'Catat penerimaan'}</button>` : ''}<button class="btn ghost sm" data-act="editDebt" data-id="${esc(d.id)}">Detail</button></div></div>`;
+  };
+  h += open.length ? `<div class="panel">${open.map(card).join('')}</div>` : emptyState(dir === 'hutang' ? 'Tidak ada hutang aktif.' : 'Tidak ada yang berhutang ke kamu.');
+  if (done.length) h += `<section class="sec"><h2>Sudah lunas</h2><div class="panel">${done.map(card).join('')}</div></section>`;
+  return h;
+}
+
+function viewLainnya() {
+  if (ui.more === 'anggaran') return viewAnggaran();
+  if (ui.more === 'target') return viewTarget();
+  if (ui.more === 'akun') return viewAkun();
+  if (ui.more === 'backup') return viewBackup();
+  const item = (k, ic, t, s) => `<button class="row" data-act="more" data-k="${k}"><span class="ico">${ic}</span><span class="grow"><span class="t" style="display:block">${t}</span><span class="s" style="display:block">${s}</span></span><span class="chev">›</span></button>`;
+  const cm = curMonth(), spent = sum(txIn(cm).filter(t => t.type === 'keluar'), t => +t.amount);
+  return `<div class="panel menu">
+    ${item('anggaran', '◔', 'Anggaran bulanan', META.budgets.length ? `${META.budgets.length} kategori · terpakai ${rpS(spent)}` : 'Batasi pengeluaran per kategori')}
+    ${item('target', '◎', 'Target tabungan', META.goals.length ? `${META.goals.length} target` : 'Dana darurat, liburan, DP rumah')}
+    ${item('akun', '▤', 'Akun & dompet', `${META.accounts.length} akun: tunai, bank, e-wallet`)}
+    ${item('backup', '⇩', 'Cadangkan & pulihkan', 'Simpan salinan data sebagai file')}
+    </div>
+    <div class="panel"><div class="row" style="flex-direction:column;align-items:flex-start;gap:4px"><b>Di mana data saya disimpan?</b><span class="hint">${Store.mode === 'cloud' ? 'Di akun Claude kamu, bagian pribadi yang hanya bisa dibaca oleh kamu. Data sama di HP dan komputer selama masuk dengan akun yang sama.' : 'Di HP ini saja, tanpa internet dan tanpa akun. Data hilang bila aplikasi di-uninstall atau data Chrome dihapus, jadi buat cadangan secara rutin (misalnya tiap awal bulan) dan simpan di Google Drive.'}</span></div></div>
+    ${!isDemo() ? `<button class="btn ghost" data-act="loadDemo">Isi data contoh untuk mencoba</button>` : ''}`;
+}
+const backBtn = t => `<div style="display:flex;align-items:center;gap:8px"><button class="btn ghost sm" data-act="more" data-k="">‹ Kembali</button><h3>${t}</h3></div>`;
+function viewAnggaran() {
+  const cm = curMonth(), spent = {};
+  txIn(cm).filter(t => t.type === 'keluar').forEach(t => spent[t.category] = (spent[t.category] || 0) + (+t.amount));
+  const tb = sum(META.budgets, b => +b.amount), ts = sum(META.budgets, b => spent[b.category] || 0);
+  let h = backBtn('Anggaran ' + fmtMonth(cm));
+  if (META.budgets.length) h += `<div class="stat" style="padding:14px"><div class="k">Terpakai dari total anggaran</div><div class="num" style="font-size:22px;font-weight:800">${rp(ts)} <span class="hint">/ ${rp(tb)}</span></div><div class="bar" style="margin-top:8px"><i class="${ts > tb ? 'bad' : ts > tb * .8 ? 'warn' : ''}" style="width:${Math.min(100, tb ? ts / tb * 100 : 0)}%"></i></div></div>`;
+  h += META.budgets.length ? `<div class="panel">${META.budgets.map(b => { const u = spent[b.category] || 0, p = b.amount ? u / b.amount * 100 : 0;
+    return `<button class="row cat-row" style="display:grid" data-act="editBudget" data-id="${esc(b.id)}"><span style="font-weight:600">${esc(b.category)}</span><b class="num">${rpS(u)} <span class="hint">/ ${rpS(b.amount)}</span></b><div class="bar"><i class="${p > 100 ? 'bad' : p >= 80 ? 'warn' : ''}" style="width:${Math.min(100, p)}%"></i></div><span class="hint" style="grid-column:1/-1">${u > b.amount ? 'Lebih ' + rp(u - b.amount) : 'Sisa ' + rp(b.amount - u)}</span></button>`; }).join('')}</div>`
+    : emptyState('Tentukan batas belanja per kategori. Kantong akan memberi peringatan di Beranda saat terpakai 80%.');
+  h += `<button class="btn" data-act="newBudget">+ Tambah anggaran</button>`;
+  return h;
+}
+function viewTarget() {
+  let h = backBtn('Target tabungan');
+  h += META.goals.length ? `<div class="panel">${META.goals.map(g => { const p = g.target ? Math.min(100, g.saved / g.target * 100) : 0;
+    let per = ''; if (g.deadline && g.saved < g.target) { const [y, m] = g.deadline.split('-').map(Number), [cy, cmm] = curMonth().split('-').map(Number); const months = Math.max(1, (y - cy) * 12 + (m - cmm)); per = `Perlu ${rpS((g.target - g.saved) / months)}/bulan sampai ${fmtMonth(g.deadline.slice(0, 7))}`; }
+    return `<div class="row" style="flex-direction:column;align-items:stretch;gap:8px"><div style="display:flex;justify-content:space-between;gap:8px"><b>${esc(g.name)}</b><span class="pill ${p >= 100 ? 'ok' : ''}">${Math.round(p)}%</span></div>
+      <div class="bar"><i style="width:${p}%"></i></div><div class="num" style="font-size:13px">${rp(g.saved)} dari ${rp(g.target)}</div>${per ? `<div class="hint">${per}</div>` : ''}
+      <div class="actions" style="margin:0"><button class="btn sm" data-act="addSaving" data-id="${esc(g.id)}">Tambah setoran</button><button class="btn ghost sm" data-act="editGoal" data-id="${esc(g.id)}">Ubah</button></div></div>`; }).join('')}</div>`
+    : emptyState('Buat target seperti dana darurat 6× pengeluaran, biaya sekolah anak, atau liburan.');
+  return h + `<button class="btn" data-act="newGoal">+ Tambah target</button>`;
+}
+function viewAkun() {
+  const bal = balances();
+  return backBtn('Akun & dompet') + `<div class="panel">${META.accounts.map(a => `<button class="row" data-act="editAcc" data-id="${esc(a.id)}"><span class="ico">${esc(initials(a.name))}</span><span class="grow"><span class="t" style="display:block">${esc(a.name)}</span><span class="s" style="display:block">${ACC_TYPES[a.type] || 'Lainnya'} · saldo awal ${rp(a.initial)}</span></span><b class="num">${rp(bal[a.id] || 0)}</b></button>`).join('')}</div>
+    <p class="hint" style="margin:0">Saldo = saldo awal + pemasukan − pengeluaran ± transfer. Pindahkan uang antar akun dengan transaksi jenis Transfer.</p>
+    <button class="btn" data-act="newAcc">+ Tambah akun</button>`;
+}
+function viewBackup() {
+  return backBtn('Cadangkan & pulihkan') + `<div class="panel"><div class="row" style="flex-direction:column;align-items:stretch;gap:10px">
+      <b>Simpan cadangan</b><span class="hint">Berisi ${TX.length} transaksi, ${META.bills.length} tagihan, ${META.debts.length} hutang/piutang.</span>
+      <button class="btn" data-act="exportData">Unduh file cadangan (.json)</button>
+      <div id="dumpBox" hidden><span class="hint">Unduhan tidak tersedia di sini. Salin teks di bawah dan simpan di catatan:</span><textarea class="dump" id="dump" readonly></textarea><button class="btn ghost sm" data-act="copyDump">Salin</button></div></div>
+    <div class="row" style="flex-direction:column;align-items:stretch;gap:10px"><b>Pulihkan dari file</b><span class="hint">Semua data saat ini akan diganti dengan isi file.</span>
+      <label class="btn ghost" style="text-align:center" for="importFile">Pilih file cadangan</label><input type="file" id="importFile" accept=".json,application/json" hidden></div></div>
+    <button class="btn danger" data-act="wipe">Hapus semua data</button>`;
+}
+
+function render() {
+  const s = $('#sync');
+  if (ui.note) s.innerHTML = `<span class="dot local"></span>${esc(ui.note)}`;
+  else if (ui.loading) s.innerHTML = '<span class="dot local"></span>Memuat…';
+  else s.innerHTML = Store.mode === 'cloud' ? '<span class="dot"></span>Tersimpan di akun' : '<span class="dot local"></span>Tersimpan di perangkat ini';
+  $('#tabs').innerHTML = TABS.map(t => `<button class="tab ${ui.tab === t ? 'on' : ''}" data-act="go" data-tab="${t}" aria-current="${ui.tab === t ? 'page' : 'false'}">${I[t]}${TAB_LABEL[t]}</button>`).join('');
+  const views = { beranda: viewBeranda, transaksi: viewTransaksi, tagihan: viewTagihan, hutang: viewHutang, lainnya: viewLainnya };
+  let h = '';
+  if (isDemo()) h += `<div class="banner"><span>Kamu sedang melihat <b>data contoh</b>.</span><button class="btn sm" data-act="clearDemo">Hapus contoh</button></div>`;
+  $('#main').innerHTML = h + views[ui.tab]();
+  $('#fab').hidden = ui.tab === 'lainnya';
+}
+
+/* ---------- sheet, confirm, toast ---------- */
+let sheetSubmit = null;
+function openSheet(title, body, onSubmit, footer) {
+  sheetSubmit = onSubmit;
+  $('#sheetRoot').innerHTML = `<div class="scrim" data-act="closeScrim"><div class="sheet" role="dialog" aria-modal="true" aria-label="${esc(title)}"><div class="grab"></div><h3>${esc(title)}</h3>
+    <form class="f" id="sheetForm" novalidate>${body}<div class="actions">${footer || ''}<button type="submit" class="btn">Simpan</button></div></form></div></div>`;
+  const first = $('#sheetForm input.big') || $('#sheetForm input:not([type=hidden])');
+  if (first) setTimeout(() => first.focus(), 60);
+}
+function closeSheet() { $('#sheetRoot').innerHTML = ''; sheetSubmit = null; }
+function confirmBox(text, okLabel, onOk) {
+  sheetSubmit = null;
+  $('#sheetRoot').innerHTML = `<div class="scrim" data-act="closeScrim"><div class="sheet" role="alertdialog" aria-modal="true"><div class="grab"></div><h3>${esc(text)}</h3><div class="actions"><button class="btn ghost" data-act="closeSheet">Batal</button><button class="btn danger" id="okBtn">${esc(okLabel)}</button></div></div></div>`;
+  $('#okBtn').onclick = () => { closeSheet(); onOk(); };
+}
+let toastT;
+function toast(msg) { $('#toastRoot').innerHTML = `<div class="toast" role="status">${esc(msg)}</div>`; clearTimeout(toastT); toastT = setTimeout(() => $('#toastRoot').innerHTML = '', 2600); }
+const opt = (list, sel) => list.map(x => { const [v, l] = Array.isArray(x) ? x : [x, x]; return `<option value="${esc(v)}" ${v === sel ? 'selected' : ''}>${esc(l)}</option>`; }).join('');
+const accOpts = sel => opt(META.accounts.map(a => [a.id, a.name]), sel);
+const fv = id => { const el = document.getElementById(id); return el ? el.value : ''; };
+const amountField = (id, label, val) => `<div class="fld"><label for="${id}">${label}</label><input class="big num amt" id="${id}" inputmode="numeric" autocomplete="off" placeholder="0" value="${fmtAmtInput(val)}"></div>`;
+
+/* ---------- forms ---------- */
+function txForm(t) {
+  const isNew = !t;
+  t = t || { type: 'keluar', amount: 0, category: CAT_OUT[0], account: META.accounts[0].id, toAccount: (META.accounts[1] || META.accounts[0]).id, date: todayStr(), note: '' };
+  const body = `<input type="hidden" id="fType" value="${t.type}">
+    <div class="seg" id="typeSeg">${[['keluar','Pengeluaran'],['masuk','Pemasukan'],['transfer','Transfer']].map(([k, l]) => `<button type="button" class="${t.type === k ? 'on' : ''}" data-act="setType" data-k="${k}">${l}</button>`).join('')}</div>
+    ${amountField('fAmt', 'Jumlah (Rp)', t.amount)}
+    <div class="fld" id="catWrap" ${t.type === 'transfer' ? 'hidden' : ''}><label for="fCat">Kategori</label><select id="fCat">${opt(t.type === 'masuk' ? CAT_IN : CAT_OUT, t.category)}</select></div>
+    <div class="two"><div class="fld"><label for="fAcc" id="accLbl">${t.type === 'transfer' ? 'Dari akun' : 'Akun'}</label><select id="fAcc">${accOpts(t.account)}</select></div>
+      <div class="fld" id="toWrap" ${t.type === 'transfer' ? '' : 'hidden'}><label for="fTo">Ke akun</label><select id="fTo">${accOpts(t.toAccount)}</select></div>
+      <div class="fld"><label for="fDate">Tanggal</label><input type="date" id="fDate" value="${esc(t.date)}"></div></div>
+    <div class="fld"><label for="fNote">Catatan</label><input id="fNote" maxlength="80" placeholder="mis. Makan siang, gaji November" value="${esc(t.note)}"></div>
+    ${t.ref ? '<p class="hint" style="margin:0">Transaksi ini tercatat dari tagihan atau hutang. Menghapusnya juga membatalkan status bayarnya.</p>' : ''}`;
+  openSheet(isNew ? 'Catat transaksi' : 'Ubah transaksi', body, async () => {
+    const type = fv('fType'), amount = parseAmt(fv('fAmt'));
+    if (!amount) return toast('Isi jumlahnya dulu.');
+    if (type === 'transfer' && fv('fAcc') === fv('fTo')) return toast('Pilih dua akun yang berbeda.');
+    const n = Object.assign({}, t, { id: t.id || newId(), type, amount, account: fv('fAcc'), date: fv('fDate') || todayStr(), note: fv('fNote').trim(), created: t.created || new Date().toISOString() });
+    if (type === 'transfer') { n.toAccount = fv('fTo'); delete n.category; } else { n.category = fv('fCat'); delete n.toAccount; }
+    closeSheet(); await Store.putTx(n); render(); toast(isNew ? 'Transaksi dicatat' : 'Perubahan disimpan');
+  }, isNew ? '' : `<button type="button" class="btn danger" data-act="delTx" data-id="${esc(t.id)}">Hapus</button>`);
+}
+async function deleteTx(id) {
+  const t = TX.find(x => x.id === id); if (!t) return;
+  if (t.ref) {
+    const [kind, oid, key] = t.ref.split(':');
+    if (kind === 'bill') { const b = META.bills.find(x => x.id === oid); if (b && b.paid) delete b.paid[key]; }
+    if (kind === 'debt') { const d = META.debts.find(x => x.id === oid); if (d) d.payments = (d.payments || []).filter(p => p.id !== key); }
+    Store.saveMeta();
+  }
+  await Store.delTx(id); render(); toast('Transaksi dihapus');
+}
+
+function billForm(b) {
+  const isNew = !b, cm = curMonth();
+  b = b || { name: '', amount: 0, freq: 'bulanan', day: 10, start: cm, end: '', date: todayStr(), category: 'Tagihan & Utilitas', account: META.accounts[0].id, paid: {} };
+  const body = `<div class="fld"><label for="bName">Nama tagihan</label><input id="bName" maxlength="40" placeholder="mis. Listrik, Internet, Kos, Cicilan motor" value="${esc(b.name)}"></div>
+    ${amountField('bAmt', 'Jumlah per tagihan (Rp)', b.amount)}
+    <div class="fld"><label for="bFreq">Berulang</label><select id="bFreq">${opt([['bulanan','Tiap bulan'],['tahunan','Tiap tahun'],['sekali','Sekali saja']], b.freq)}</select></div>
+    <div id="recWrap" ${b.freq === 'sekali' ? 'hidden' : ''} style="display:flex;flex-direction:column;gap:13px">
+      <div class="two"><div class="fld"><label for="bDay">Tanggal jatuh tempo</label><input id="bDay" type="number" min="1" max="31" inputmode="numeric" value="${esc(b.day)}"></div>
+      <div class="fld"><label for="bStart">Mulai bulan</label><input id="bStart" type="month" value="${esc(b.start || cm)}"></div></div>
+      <div class="fld"><label for="bEnd">Berakhir bulan (untuk cicilan, kosongkan bila terus)</label><input id="bEnd" type="month" value="${esc(b.end || '')}"></div></div>
+    <div class="fld" id="onceWrap" ${b.freq === 'sekali' ? '' : 'hidden'}><label for="bDate">Tanggal jatuh tempo</label><input id="bDate" type="date" value="${esc(b.date || todayStr())}"></div>
+    <div class="two"><div class="fld"><label for="bCat">Kategori</label><select id="bCat">${opt(CAT_OUT, b.category)}</select></div>
+      <div class="fld"><label for="bAcc">Dibayar dari</label><select id="bAcc">${accOpts(b.account)}</select></div></div>`;
+  openSheet(isNew ? 'Tambah tagihan' : 'Ubah tagihan', body, () => {
+    const name = fv('bName').trim(), amount = parseAmt(fv('bAmt')), freq = fv('bFreq');
+    if (!name) return toast('Isi nama tagihan.'); if (!amount) return toast('Isi jumlah tagihan.');
+    const day = Math.min(31, Math.max(1, parseInt(fv('bDay'), 10) || 1));
+    const start = fv('bStart') || cm, end = fv('bEnd');
+    if (freq !== 'sekali' && end && end < start) return toast('Bulan berakhir harus setelah bulan mulai.');
+    const n = Object.assign({}, b, { id: b.id || newId(), name, amount, freq, day, start, end: freq === 'bulanan' ? end : '', date: fv('bDate'), category: fv('bCat'), account: fv('bAcc') });
+    if (isNew) META.bills.push(n); else META.bills[META.bills.findIndex(x => x.id === b.id)] = n;
+    closeSheet(); Store.saveMeta(); render(); toast('Tagihan disimpan');
+  }, isNew ? '' : `<button type="button" class="btn danger" data-act="delBill" data-id="${esc(b.id)}">Hapus</button>`);
+}
+async function payBill(id, ym) {
+  const b = META.bills.find(x => x.id === id); if (!b) return;
+  const acc = META.accounts.some(a => a.id === b.account) ? b.account : META.accounts[0].id;
+  const t = { id: newId(), type: 'keluar', amount: +b.amount, category: b.category || 'Tagihan & Utilitas', account: acc, date: todayStr(), note: `${b.name} (${BLN[+ym.slice(5)-1]})`, ref: `bill:${b.id}:${ym}`, created: new Date().toISOString() };
+  b.paid = Object.assign({}, b.paid, { [ym]: t.id });
+  Store.saveMeta(); await Store.putTx(t); render(); toast(`${b.name} ditandai lunas dan dicatat sebagai pengeluaran`);
+}
+async function unpayBill(id, ym) {
+  const b = META.bills.find(x => x.id === id); if (!b || !b.paid) return;
+  const txId = b.paid[ym]; delete b.paid[ym];
+  Store.saveMeta(); if (txId && TX.some(t => t.id === txId)) await Store.delTx(txId); render(); toast('Status bayar dibatalkan');
+}
+
+function debtForm(d) {
+  const isNew = !d;
+  d = d || { dir: ui.debtTab, name: '', amount: 0, date: todayStr(), due: '', note: '', payments: [] };
+  const H = d.dir === 'hutang';
+  const pays = (d.payments || []).slice().sort((a, b) => b.date.localeCompare(a.date));
+  const body = `<div class="seg">${[['hutang','Hutang saya'],['piutang','Piutang']].map(([k, l]) => `<button type="button" class="${d.dir === k ? 'on' : ''}" data-act="setDir" data-k="${k}">${l}</button>`).join('')}</div><input type="hidden" id="dDir" value="${d.dir}">
+    <div class="fld"><label for="dName" id="dNameLbl">${H ? 'Berhutang kepada' : 'Siapa yang berhutang'}</label><input id="dName" maxlength="40" placeholder="mis. Kakak, Koperasi, Rina" value="${esc(d.name)}"></div>
+    ${amountField('dAmt', 'Jumlah pinjaman (Rp)', d.amount)}
+    <div class="two"><div class="fld"><label for="dDate">Tanggal pinjam</label><input id="dDate" type="date" value="${esc(d.date)}"></div>
+      <div class="fld"><label for="dDue">Jatuh tempo (opsional)</label><input id="dDue" type="date" value="${esc(d.due)}"></div></div>
+    <div class="fld"><label for="dNote">Catatan</label><input id="dNote" maxlength="80" placeholder="mis. untuk biaya sekolah" value="${esc(d.note)}"></div>
+    ${isNew ? `<label class="check"><input type="checkbox" id="dTx"> <span id="dTxLbl">${H ? 'Catat uang pinjaman sebagai pemasukan' : 'Catat uang yang dipinjamkan sebagai pengeluaran'}</span></label>
+      <div class="fld"><label for="dAcc">Akun</label><select id="dAcc">${accOpts(META.accounts[0].id)}</select></div>` : ''}
+    ${pays.length ? `<div class="fld"><span class="lab">Riwayat pembayaran</span><div class="paylist num">${pays.map(p => `<div><span>${fmtDate(p.date)}</span><b>${rp(p.amount)}</b></div>`).join('')}<div style="border-top:1px solid var(--line);padding-top:4px"><span>Sisa</span><b>${rp(debtLeft(d))}</b></div></div></div>` : ''}`;
+  openSheet(isNew ? 'Catat hutang / piutang' : 'Detail ' + (H ? 'hutang' : 'piutang'), body, async () => {
+    const name = fv('dName').trim(), amount = parseAmt(fv('dAmt')), dir = fv('dDir');
+    if (!name) return toast('Isi nama orang atau pihaknya.'); if (!amount) return toast('Isi jumlah pinjaman.');
+    const n = Object.assign({}, d, { id: d.id || newId(), dir, name, amount, date: fv('dDate') || todayStr(), due: fv('dDue'), note: fv('dNote').trim() });
+    const withTx = isNew && document.getElementById('dTx') && document.getElementById('dTx').checked;
+    if (isNew) META.debts.push(n); else META.debts[META.debts.findIndex(x => x.id === d.id)] = n;
+    closeSheet(); Store.saveMeta();
+    if (withTx) await Store.putTx({ id: newId(), type: dir === 'hutang' ? 'masuk' : 'keluar', amount, category: dir === 'hutang' ? 'Pinjaman Diterima' : 'Pinjamkan Uang', account: fv('dAcc') || META.accounts[0].id, date: n.date, note: (dir === 'hutang' ? 'Pinjaman dari ' : 'Dipinjamkan ke ') + name, created: new Date().toISOString() });
+    ui.debtTab = dir; render(); toast('Tersimpan');
+  }, isNew ? '' : `<button type="button" class="btn danger" data-act="delDebt" data-id="${esc(d.id)}">Hapus</button>`);
+}
+function payDebtForm(id) {
+  const d = META.debts.find(x => x.id === id); if (!d) return;
+  const H = d.dir === 'hutang';
+  const body = `<p class="hint" style="margin:0">${H ? 'Bayar ke' : 'Terima dari'} <b>${esc(d.name)}</b> · sisa ${rp(debtLeft(d))}</p>
+    ${amountField('pAmt', 'Jumlah (Rp)', debtLeft(d))}
+    <div class="two"><div class="fld"><label for="pDate">Tanggal</label><input id="pDate" type="date" value="${todayStr()}"></div>
+    <div class="fld"><label for="pAcc">${H ? 'Dibayar dari' : 'Masuk ke'}</label><select id="pAcc">${accOpts(META.accounts[0].id)}</select></div></div>
+    <label class="check"><input type="checkbox" id="pTx" checked> Catat juga sebagai ${H ? 'pengeluaran' : 'pemasukan'}</label>`;
+  openSheet(H ? 'Catat pembayaran hutang' : 'Catat penerimaan piutang', body, async () => {
+    const amount = parseAmt(fv('pAmt')); if (!amount) return toast('Isi jumlahnya.');
+    const p = { id: newId(), date: fv('pDate') || todayStr(), amount: Math.min(amount, debtLeft(d)) };
+    const payWithTx = $('#pTx').checked, payAcc = fv('pAcc');
+    d.payments = (d.payments || []).concat(p);
+    closeSheet(); Store.saveMeta();
+    if (payWithTx) await Store.putTx({ id: newId(), type: H ? 'keluar' : 'masuk', amount: p.amount, category: H ? 'Bayar Hutang' : 'Terima Piutang', account: payAcc, date: p.date, note: (H ? 'Bayar hutang ke ' : 'Terima dari ') + d.name, ref: `debt:${d.id}:${p.id}`, created: new Date().toISOString() });
+    render(); toast(debtLeft(d) <= 0 ? 'Lunas!' : `Sisa ${rp(debtLeft(d))}`);
+  });
+}
+document.addEventListener('change', e => {
+  if (e.target.id === 'bFreq') { const once = e.target.value === 'sekali'; $('#recWrap').hidden = once; $('#onceWrap').hidden = !once; $('#bEnd').closest('.fld').hidden = e.target.value !== 'bulanan'; }
+  if (e.target.id === 'importFile') importFile(e.target.files[0]);
+});
+
+function budgetForm(b) {
+  const isNew = !b; b = b || { category: CAT_OUT.find(c => !META.budgets.some(x => x.category === c)) || CAT_OUT[0], amount: 0 };
+  openSheet(isNew ? 'Tambah anggaran' : 'Ubah anggaran', `<div class="fld"><label for="gCat">Kategori</label><select id="gCat">${opt(CAT_OUT, b.category)}</select></div>${amountField('gAmt', 'Batas per bulan (Rp)', b.amount)}`, () => {
+    const category = fv('gCat'), amount = parseAmt(fv('gAmt')); if (!amount) return toast('Isi batas anggaran.');
+    if (META.budgets.some(x => x.category === category && x.id !== b.id)) return toast('Kategori ini sudah punya anggaran.');
+    const n = Object.assign({}, b, { id: b.id || newId(), category, amount });
+    if (isNew) META.budgets.push(n); else META.budgets[META.budgets.findIndex(x => x.id === b.id)] = n;
+    closeSheet(); Store.saveMeta(); render();
+  }, isNew ? '' : `<button type="button" class="btn danger" data-act="delBudget" data-id="${esc(b.id)}">Hapus</button>`);
+}
+function goalForm(g) {
+  const isNew = !g; g = g || { name: '', target: 0, saved: 0, deadline: '' };
+  openSheet(isNew ? 'Tambah target' : 'Ubah target', `<div class="fld"><label for="tName">Nama target</label><input id="tName" maxlength="40" placeholder="mis. Dana darurat" value="${esc(g.name)}"></div>
+    ${amountField('tTarget', 'Target (Rp)', g.target)}${amountField('tSaved', 'Sudah terkumpul (Rp)', g.saved)}
+    <div class="fld"><label for="tDl">Tenggat (opsional)</label><input id="tDl" type="date" value="${esc(g.deadline)}"></div>`, () => {
+    const name = fv('tName').trim(), target = parseAmt(fv('tTarget')); if (!name || !target) return toast('Isi nama dan jumlah target.');
+    const n = Object.assign({}, g, { id: g.id || newId(), name, target, saved: parseAmt(fv('tSaved')), deadline: fv('tDl') });
+    if (isNew) META.goals.push(n); else META.goals[META.goals.findIndex(x => x.id === g.id)] = n;
+    closeSheet(); Store.saveMeta(); render();
+  }, isNew ? '' : `<button type="button" class="btn danger" data-act="delGoal" data-id="${esc(g.id)}">Hapus</button>`);
+}
+function accForm(a) {
+  const isNew = !a; a = a || { name: '', type: 'bank', initial: 0 };
+  openSheet(isNew ? 'Tambah akun' : 'Ubah akun', `<div class="fld"><label for="aName">Nama akun</label><input id="aName" maxlength="30" placeholder="mis. Rekening gaji, Dompet digital" value="${esc(a.name)}"></div>
+    <div class="fld"><label for="aType">Jenis</label><select id="aType">${opt(Object.entries(ACC_TYPES), a.type)}</select></div>
+    ${amountField('aInit', 'Saldo awal (Rp)', a.initial)}<p class="hint" style="margin:0">Isi saldo saat kamu mulai mencatat di Kantong.</p>`, () => {
+    const name = fv('aName').trim(); if (!name) return toast('Isi nama akun.');
+    const n = Object.assign({}, a, { id: a.id || newId(), name, type: fv('aType'), initial: parseAmt(fv('aInit')) });
+    if (isNew) META.accounts.push(n); else META.accounts[META.accounts.findIndex(x => x.id === a.id)] = n;
+    closeSheet(); Store.saveMeta(); render();
+  }, isNew ? '' : `<button type="button" class="btn danger" data-act="delAcc" data-id="${esc(a.id)}">Hapus</button>`);
+}
+
+/* ---------- demo data (marked, removable) ---------- */
+async function loadDemo() {
+  const cm = curMonth(), pm = addMonths(cm, -1), d = day => `${cm}-${pad(Math.min(day, +todayStr().slice(8)))}`;
+  const bank = { id: 'demo-bank', name: 'Rekening Gaji', type: 'bank', initial: 2500000, demo: true }, ew = { id: 'demo-ew', name: 'Dompet Digital', type: 'ewallet', initial: 150000, demo: true };
+  META.accounts.push(bank, ew);
+  const cash = META.accounts[0].id;
+  const tx = [
+    ['masuk', 7500000, 'Gaji', bank.id, d(1), 'Gaji bulan ini'], ['keluar', 1500000, 'Rumah', bank.id, d(2), 'Bayar kos'],
+    ['keluar', 45000, 'Makan & Minum', cash, d(3), 'Makan siang'], ['keluar', 320000, 'Belanja Harian', ew.id, d(4), 'Belanja mingguan'],
+    ['keluar', 100000, 'Transportasi', ew.id, d(5), 'Isi bensin'], ['masuk', 850000, 'Freelance', bank.id, d(6), 'Desain logo'],
+    ['keluar', 120000, 'Hiburan', ew.id, d(7), 'Nonton bareng'], ['keluar', 250000, 'Makan & Minum', cash, d(8), 'Makan keluarga'],
+    ['transfer', 600000, '', bank.id, d(2), 'Isi saldo dompet digital', ew.id], ['transfer', 1500000, '', bank.id, d(1), 'Tarik tunai', cash],
+    ['masuk', 7500000, 'Gaji', bank.id, `${pm}-01`, 'Gaji bulan lalu'], ['keluar', 1500000, 'Rumah', bank.id, `${pm}-02`, 'Bayar kos'], ['keluar', 1100000, 'Makan & Minum', cash, `${pm}-15`, 'Makan sebulan']
+  ];
+  const ts = tx.map(([type, amount, category, account, date, note, to]) => clean({ id: newId(), type, amount, category: category || undefined, account, toAccount: to, date, note, demo: true, created: new Date().toISOString() }));
+  META.bills.push(
+    { id: 'demo-b1', name: 'Listrik', amount: 350000, freq: 'bulanan', day: 20, start: cm, end: '', category: 'Tagihan & Utilitas', account: bank.id, paid: {}, demo: true },
+    { id: 'demo-b2', name: 'Internet rumah', amount: 330000, freq: 'bulanan', day: 5, start: cm, end: '', category: 'Tagihan & Utilitas', account: bank.id, paid: {}, demo: true },
+    { id: 'demo-b3', name: 'Cicilan motor', amount: 850000, freq: 'bulanan', day: 15, start: pm, end: addMonths(cm, 10), category: 'Cicilan', account: bank.id, paid: {}, demo: true },
+    { id: 'demo-b4', name: 'Iuran BPJS Kesehatan', amount: 150000, freq: 'bulanan', day: 10, start: cm, end: '', category: 'Kesehatan', account: ew.id, paid: {}, demo: true },
+    { id: 'demo-b5', name: 'Pajak kendaraan', amount: 420000, freq: 'sekali', day: 1, start: cm, end: '', date: `${addMonths(cm, 2)}-12`, category: 'Pajak & Admin', account: bank.id, paid: {}, demo: true });
+  META.debts.push(
+    { id: 'demo-d1', dir: 'hutang', name: 'Kakak', amount: 2000000, date: `${pm}-10`, due: `${addMonths(cm, 1)}-25`, note: 'Pinjam untuk servis motor', payments: [{ id: 'p1', date: `${cm}-01`, amount: 500000 }], demo: true },
+    { id: 'demo-d2', dir: 'piutang', name: 'Rina', amount: 300000, date: `${pm}-20`, due: '', note: 'Patungan kado', payments: [], demo: true });
+  META.budgets.push({ id: 'demo-g1', category: 'Makan & Minum', amount: 1200000, demo: true }, { id: 'demo-g2', category: 'Hiburan', amount: 150000, demo: true });
+  META.goals.push({ id: 'demo-t1', name: 'Dana darurat', target: 15000000, saved: 4200000, deadline: `${addMonths(cm, 12)}-01`, demo: true });
+  META.demo = true;
+  ui.tab = 'beranda'; location.hash = 'beranda';
+  Store.saveMeta(); render();
+  for (const t of ts) await Store.putTx(t);
+  render(); toast('Data contoh dimuat');
+}
+async function clearDemo() {
+  const removedAcc = new Set(META.accounts.filter(a => a.demo).map(a => a.id));
+  ['accounts','bills','debts','budgets','goals'].forEach(k => META[k] = META[k].filter(x => !x.demo));
+  if (!META.accounts.length) META.accounts = defaultMeta().accounts;
+  delete META.demo; Store.saveMeta();
+  const del = TX.filter(t => t.demo || removedAcc.has(t.account) || (t.ref && /^(bill|debt):demo-/.test(t.ref)));
+  render();
+  for (const t of del) await Store.delTx(t.id);
+  render(); toast('Data contoh dihapus');
+}
+
+/* ---------- backup ---------- */
+async function exportData() {
+  const data = JSON.stringify({ app: 'kantong', version: 1, exported: new Date().toISOString(), meta: META, tx: TX }, null, 1);
+  const name = `kantong-cadangan-${todayStr()}.json`;
+  try {
+    const file = new File([data], name, { type: 'application/json' });
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      await navigator.share({ files: [file], title: 'Cadangan Kantong' }); toast('Pilih Google Drive, WhatsApp, atau email untuk menyimpan'); return;
+    }
+    const url = URL.createObjectURL(file), a = document.createElement('a');
+    a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 4000); toast('File cadangan diunduh'); return;
+  } catch (e) { if (e && e.name === 'AbortError') return; }
+  const box = $('#dumpBox'); if (box) { box.hidden = false; $('#dump').value = data; }
+}
+function importFile(file) {
+  if (!file) return;
+  const r = new FileReader();
+  r.onload = () => {
+    let o; try { o = JSON.parse(r.result); } catch (e) { return toast('File tidak bisa dibaca. Pilih file .json dari Kantong.'); }
+    if (!o || o.app !== 'kantong' || !o.meta || !Array.isArray(o.tx)) return toast('Ini bukan file cadangan Kantong.');
+    confirmBox(`Ganti semua data dengan cadangan ini (${o.tx.length} transaksi)?`, 'Ganti data', async () => { await Store.replaceAll(o.meta, o.tx); toast('Data dipulihkan'); });
+  };
+  r.readAsText(file);
+}
+
+/* ---------- actions ---------- */
+const findIn = (k, id) => META[k].find(x => x.id === id);
+const ACT = {
+  go: d => { location.hash = d.tab; },
+  newTx: () => txForm(),
+  editTx: d => { const t = TX.find(x => x.id === d.id); if (t) txForm(t); },
+  delTx: d => confirmBox('Hapus transaksi ini?', 'Hapus', () => deleteTx(d.id)),
+  setType: d => {
+    $('#fType').value = d.k; document.querySelectorAll('#typeSeg button').forEach(b => b.classList.toggle('on', b.dataset.k === d.k));
+    $('#catWrap').hidden = d.k === 'transfer'; $('#toWrap').hidden = d.k !== 'transfer'; $('#accLbl').textContent = d.k === 'transfer' ? 'Dari akun' : 'Akun';
+    if (d.k !== 'transfer') $('#fCat').innerHTML = opt(d.k === 'masuk' ? CAT_IN : CAT_OUT, $('#fCat').value);
+  },
+  setDir: d => {
+    $('#dDir').value = d.k; document.querySelectorAll('#sheetForm .seg button').forEach(b => b.classList.toggle('on', b.dataset.k === d.k));
+    const H = d.k === 'hutang'; $('#dNameLbl').textContent = H ? 'Berhutang kepada' : 'Siapa yang berhutang';
+    const l = $('#dTxLbl'); if (l) l.textContent = H ? 'Catat uang pinjaman sebagai pemasukan' : 'Catat uang yang dipinjamkan sebagai pengeluaran';
+  },
+  month: d => { ui.month = addMonths(ui.month, +d.k); render(); },
+  txFilter: d => { ui.txFilter = d.k; render(); },
+  debtTab: d => { ui.debtTab = d.k; render(); },
+  more: d => { ui.more = d.k || null; render(); window.scrollTo(0, 0); },
+  newBill: () => billForm(), editBill: d => { const b = findIn('bills', d.id); if (b) billForm(b); },
+  delBill: d => confirmBox('Hapus tagihan ini? Transaksi yang sudah dibayar tetap tersimpan.', 'Hapus', () => { META.bills = META.bills.filter(x => x.id !== d.id); Store.saveMeta(); render(); }),
+  payBill: d => payBill(d.id, d.ym), unpayBill: d => unpayBill(d.id, d.ym),
+  newDebt: () => debtForm(), editDebt: d => { const x = findIn('debts', d.id); if (x) debtForm(x); },
+  payDebt: d => payDebtForm(d.id),
+  delDebt: d => confirmBox('Hapus catatan ini beserta riwayat pembayarannya?', 'Hapus', () => { META.debts = META.debts.filter(x => x.id !== d.id); Store.saveMeta(); render(); }),
+  newBudget: () => budgetForm(), editBudget: d => { const x = findIn('budgets', d.id); if (x) budgetForm(x); },
+  delBudget: d => { META.budgets = META.budgets.filter(x => x.id !== d.id); closeSheet(); Store.saveMeta(); render(); },
+  newGoal: () => goalForm(), editGoal: d => { const x = findIn('goals', d.id); if (x) goalForm(x); },
+  delGoal: d => confirmBox('Hapus target ini?', 'Hapus', () => { META.goals = META.goals.filter(x => x.id !== d.id); Store.saveMeta(); render(); }),
+  addSaving: d => { const g = findIn('goals', d.id); if (!g) return;
+    openSheet('Tambah setoran: ' + g.name, amountField('sAmt', 'Jumlah setoran (Rp)', 0), () => { const a = parseAmt(fv('sAmt')); if (!a) return toast('Isi jumlahnya.'); g.saved = (+g.saved || 0) + a; closeSheet(); Store.saveMeta(); render(); toast(g.saved >= g.target ? 'Target tercapai!' : 'Setoran dicatat'); }); },
+  newAcc: () => accForm(), editAcc: d => { const x = findIn('accounts', d.id); if (x) accForm(x); },
+  delAcc: d => {
+    if (META.accounts.length <= 1) return toast('Minimal harus ada satu akun.');
+    if (TX.some(t => t.account === d.id || t.toAccount === d.id)) return toast('Akun ini masih punya transaksi. Hapus atau pindahkan dulu transaksinya.');
+    META.accounts = META.accounts.filter(x => x.id !== d.id); closeSheet(); Store.saveMeta(); render();
+  },
+  loadDemo: () => loadDemo(), clearDemo: () => confirmBox('Hapus semua data contoh? Data yang kamu masukkan sendiri tetap ada.', 'Hapus contoh', clearDemo),
+  exportData: () => exportData(),
+  copyDump: () => { const t = $('#dump'); navigator.clipboard.writeText(t.value).then(() => toast('Disalin'), () => { t.select(); toast('Teks dipilih, salin manual'); }); },
+  wipe: () => confirmBox('Hapus SEMUA data Kantong? Tindakan ini tidak bisa dibatalkan.', 'Hapus semua', async () => { await Store.replaceAll(defaultMeta(), []); toast('Semua data dihapus'); }),
+  closeSheet: () => closeSheet(),
+  closeScrim: (d, el, e) => { if (e.target === el) closeSheet(); }
+};
+document.addEventListener('click', e => {
+  const el = e.target.closest('[data-act]'); if (!el) return;
+  const fn = ACT[el.dataset.act]; if (!fn) return;
+  if (el.dataset.act !== 'closeScrim') e.preventDefault();
+  fn(el.dataset, el, e);
+});
+document.addEventListener('submit', e => { if (e.target.id === 'sheetForm') { e.preventDefault(); if (sheetSubmit) sheetSubmit(); } });
+document.addEventListener('input', e => {
+  if (e.target.classList.contains('amt')) { const v = parseAmt(e.target.value); e.target.value = fmtAmtInput(v); }
+});
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('#sheetRoot').innerHTML) closeSheet(); });
+function fromHash() {
+  const h = location.hash.replace('#', '');
+  if (h === 'tambah') { history.replaceState(null, '', '#beranda'); ui.tab = 'beranda'; render(); txForm(); return; }
+  ui.tab = TABS.includes(h) ? h : 'beranda'; if (ui.tab !== 'lainnya') ui.more = null; render(); window.scrollTo(0, 0);
+}
+window.addEventListener('hashchange', fromHash);
+render();
+Store.init().then(fromHash);
+
+/* Installable app: offline cache + ask the browser to keep data */
+if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+  window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+}
+try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) {}
+})();
+</script>
+</body>
+</html>
